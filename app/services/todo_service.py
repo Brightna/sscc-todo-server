@@ -8,6 +8,10 @@ class InvalidTitleError(Exception):
     """제목이 비어 있다."""
 
 
+class TodoNotFoundError(Exception):
+    """그 id의 TODO가 없다."""
+
+
 class TodoService:
     def __init__(self, repository: TodoRepository):
         self.repository = repository
@@ -26,5 +30,19 @@ class TodoService:
             completed=False,
             created_at=datetime.now().isoformat(timespec="seconds"),
         )
+
+        return self.repository.save(todo)
+
+    def update_todo(self, todo_id: int, title=None, completed=None):
+        todo = self.repository.find_by_id(todo_id)
+
+        if todo is None:
+            raise TodoNotFoundError()
+
+        if title is not None:
+            todo.title = title
+
+        if completed is not None:
+            todo.completed = completed
 
         return self.repository.save(todo)
