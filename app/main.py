@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import engine, init_db
 from app.models.todo import Todo
-from app.schemas.todo import TodoUpdate
 from app.routers import todo
 
 
@@ -22,36 +21,9 @@ init_db()
 app.include_router(todo.router)
 
 
-def to_dict(todo: Todo) -> dict:
-    return {
-        "id": todo.id,
-        "title": todo.title,
-        "completed": todo.completed,
-        "created_at": todo.created_at,
-    }
-
-
 @app.get("/")
 def health():
     return {"status": "ok", "version": settings.version}
-
-
-@app.patch("/todos/{todo_id}")
-def update_todo(todo_id: int, body: TodoUpdate):
-    with Session(engine) as session:
-        todo = session.get(Todo, todo_id)
-        if todo is None:
-            raise HTTPException(status_code=404, detail="없는 TODO입니다")
-
-        if body.title is not None:
-            todo.title = body.title
-
-        if body.completed is not None:
-            todo.completed = body.completed
-
-        session.commit()
-        session.refresh(todo)
-        return to_dict(todo)
 
 
 @app.delete("/todos/{todo_id}", status_code=204)
