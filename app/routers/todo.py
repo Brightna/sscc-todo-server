@@ -45,3 +45,14 @@ def update_todo(
         )
     except TodoNotFoundError:
         raise HTTPException(status_code=404, detail="없는 TODO입니다")
+
+
+@router.delete("/{todo_id}", status_code=204)
+def delete_todo(
+    todo_id: int,
+    service: TodoService = Depends(get_service),
+):
+    try:
+        service.delete_todo(todo_id)
+    except TodoNotFoundError:
+        raise HTTPException(status_code=404, detail="없는 TODO입니다")
