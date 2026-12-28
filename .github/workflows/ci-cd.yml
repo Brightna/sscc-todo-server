@@ -26,33 +26,54 @@ jobs:
       TZ: Asia/Seoul
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Gradle 테스트 및 실행 JAR 빌드
+        run: |
+          test -x ./gradlew
+          ./gradlew --no-daemon test bootJar
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 패키지 설치
-        run: pip install -r requirements-dev.txt
-      - name: 테스트
-        run: python -m pytest -v tests/
+      - name: 계약 테스트 패키지 설치
+        run: python -m pip install -r contract/requirements.txt
       - name: 계약 테스트
+        shell: bash
         env:
           BASE_URL: http://127.0.0.1:8000
+          PORT: "8000"
+          REQUIRE_DATABASE_URL: "0"
         run: |
-          db=$(mktemp "$RUNNER_TEMP/contract-XXXXXX.db")
-          export DATABASE_URL="sqlite:///$db"
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/contract-server.log" 2>&1 &
+          jars=(build/libs/*.jar)
+          if [[ ${#jars[@]} -ne 1 || ! -f "${jars[0]}" ]]; then
+            echo "::error::실행 JAR가 하나여야 합니다"
+            exit 1
+          fi
+
+          scratch=$(mktemp -d "$RUNNER_TEMP/contract-XXXXXX")
+          export DATABASE_URL="sqlite:///$scratch/todo.db"
+          log="$scratch/server.log"
+          java -jar "${jars[0]}" --server.address=127.0.0.1 > "$log" 2>&1 &
           server_pid=$!
 
           cleanup() {
             kill "$server_pid" 2>/dev/null || true
             wait "$server_pid" 2>/dev/null || true
-            rm -f -- "$db"
+            rm -rf -- "$scratch"
           }
           trap cleanup EXIT
 
           for attempt in $(seq 1 30); do
             if curl -fs --max-time 1 "$BASE_URL/" > /dev/null; then
-              python -m pytest -v contract/
-              exit $?
+              if python -m pytest -v contract/; then
+                exit 0
+              else
+                result=$?
+                cat "$log"
+                exit "$result"
+              fi
             fi
             if ! kill -0 "$server_pid" 2>/dev/null; then
               break
@@ -60,7 +81,7 @@ jobs:
             sleep 1
           done
           echo "::error::계약 테스트 서버가 준비되지 않았습니다"
-          cat "$RUNNER_TEMP/contract-server.log"
+          cat "$log"
           exit 1
 
   build:
