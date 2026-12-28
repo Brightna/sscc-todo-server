@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from app.models.todo import Todo
+from app.models.todo import Todo, TodoPriority
 from app.repositories.todo_repository import TodoRepository
 
 
@@ -28,7 +28,9 @@ class TodoService:
     def list_todos(self):
         return self.repository.find_all()
 
-    def create_todo(self, title: str, due_date: date | None = None):
+    def create_todo(
+        self, title: str, due_date: date | None = None, priority: TodoPriority = "normal"
+    ):
         title = title.strip()
 
         if not title:
@@ -42,12 +44,18 @@ class TodoService:
             completed=False,
             created_at=datetime.now().isoformat(timespec="seconds"),
             due_date=due_date,
+            priority=priority,
         )
 
         return self.repository.save(todo)
 
     def update_todo(
-        self, todo_id: int, title=None, completed=None, due_date: date | None = None
+        self,
+        todo_id: int,
+        title=None,
+        completed=None,
+        due_date: date | None = None,
+        priority: TodoPriority | None = None,
     ):
         todo = self.repository.find_by_id(todo_id)
 
@@ -63,6 +71,9 @@ class TodoService:
 
         if completed is not None:
             todo.completed = completed
+
+        if priority is not None:
+            todo.priority = priority
 
         return self.repository.save(todo)
 
