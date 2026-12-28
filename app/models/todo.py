@@ -18,4 +18,4 @@ class Todo(Base):
     completed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[str] = mapped_column(String(32))
     due_date: Mapped[date | None]
-    priority: Mapped[TodoPriority] = mapped_column(String(6), server_default="normal")
+    priority: Mapped[TodoPriority] = mapped_column(String(10), server_default="normal")
