@@ -70,7 +70,6 @@ def test_due_date_is_saved_and_listed(client):
         ((date.today() - timedelta(days=1)).isoformat(), 400),
         ("2099-1-01", 422),
         ("2099-02-30", 422),
-        (None, 422),
     ],
 )
 def test_invalid_due_date_is_rejected(client, value, status):
@@ -78,6 +77,22 @@ def test_invalid_due_date_is_rejected(client, value, status):
     assert client.post("/todos", json={"title": "복습하기", "due_date": value}).status_code == status
     assert client.patch(f"/todos/{todo['id']}", json={"due_date": value}).status_code == status
     assert client.get("/todos").json() == [todo]
+
+
+def test_null_due_date_is_treated_as_omitted(client):
+    created = client.post("/todos", json={"title": "공부하기", "due_date": None})
+    assert created.status_code == 201
+    assert created.json()["due_date"] is None
+
+    url = f"/todos/{created.json()['id']}"
+    due_date = (date.today() + timedelta(days=1)).isoformat()
+    dated = client.patch(url, json={"due_date": due_date}).json()
+    assert dated["due_date"] == due_date
+
+    updated = client.patch(url, json={"due_date": None})
+    assert updated.status_code == 200
+    assert updated.json() == dated
+    assert client.get("/todos").json() == [dated]
 
 
 def test_priority_defaults_to_normal(client):

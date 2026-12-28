@@ -21,6 +21,13 @@ def validate_due_date(due_date: date) -> None:
         raise PastDueDateError()
 
 
+def clean_title(title: str) -> str:
+    title = title.strip()
+    if not title:
+        raise InvalidTitleError()
+    return title
+
+
 class TodoService:
     def __init__(self, repository: TodoRepository):
         self.repository = repository
@@ -31,10 +38,7 @@ class TodoService:
     def create_todo(
         self, title: str, due_date: date | None = None, priority: TodoPriority = "normal"
     ):
-        title = title.strip()
-
-        if not title:
-            raise InvalidTitleError()
+        title = clean_title(title)
 
         if due_date is not None:
             validate_due_date(due_date)
@@ -64,10 +68,12 @@ class TodoService:
 
         if due_date is not None:
             validate_due_date(due_date)
-            todo.due_date = due_date
 
         if title is not None:
-            todo.title = title
+            todo.title = clean_title(title)
+
+        if due_date is not None:
+            todo.due_date = due_date
 
         if completed is not None:
             todo.completed = completed
