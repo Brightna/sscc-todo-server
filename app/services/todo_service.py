@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from app.models.todo import Todo
 from app.repositories.todo_repository import TodoRepository
@@ -12,6 +12,15 @@ class TodoNotFoundError(Exception):
     """그 id의 TODO가 없다."""
 
 
+class PastDueDateError(Exception):
+    """마감일이 오늘보다 앞선다."""
+
+
+def validate_due_date(due_date: date) -> None:
+    if due_date < date.today():
+        raise PastDueDateError()
+
+
 class TodoService:
     def __init__(self, repository: TodoRepository):
         self.repository = repository
@@ -19,25 +28,33 @@ class TodoService:
     def list_todos(self):
         return self.repository.find_all()
 
-    def create_todo(self, title: str):
+    def create_todo(self, title: str, due_date: date | None = None):
         title = title.strip()
 
         if not title:
             raise InvalidTitleError()
 
+        if due_date is not None:
+            validate_due_date(due_date)
+
         todo = Todo(
             title=title,
             completed=False,
             created_at=datetime.now().isoformat(timespec="seconds"),
+            due_date=due_date,
         )
 
         return self.repository.save(todo)
 
-    def update_todo(self, todo_id: int, title=None, completed=None):
+    def update_todo(self, todo_id: int, title=None, completed=None, due_date: date | None = None):
         todo = self.repository.find_by_id(todo_id)
 
         if todo is None:
             raise TodoNotFoundError()
+
+        if due_date is not None:
+            validate_due_date(due_date)
+            todo.due_date = due_date
 
         if title is not None:
             todo.title = title
