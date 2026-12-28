@@ -2,8 +2,10 @@
 import re
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
+
+from app.models.todo import TodoPriority
 
 
 class TodoDueDateInput(BaseModel):
@@ -19,11 +21,20 @@ class TodoDueDateInput(BaseModel):
 
 class TodoCreate(TodoDueDateInput):
     title: str
+    priority: TodoPriority = "normal"
 
 
 class TodoUpdate(TodoDueDateInput):
     title: str | None = None
     completed: bool | None = None
+    priority: TodoPriority | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+
+    @field_validator("priority")
+    @classmethod
+    def reject_null_priority(cls, value: TodoPriority | None) -> TodoPriority:
+        if value is None:
+            raise ValueError("priority must be low, normal, or high")
+        return value
 
 
 class TodoResponse(BaseModel):
@@ -34,3 +45,4 @@ class TodoResponse(BaseModel):
     completed: bool
     created_at: str
     due_date: date | None
+    priority: TodoPriority

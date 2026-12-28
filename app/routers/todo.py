@@ -27,7 +27,9 @@ def list_todos(service: TodoService = Depends(get_service)):
 @router.post("", status_code=201, response_model=TodoResponse)
 def create_todo(body: TodoCreate, service: TodoService = Depends(get_service)):
     try:
-        return service.create_todo(body.title, due_date=body.due_date)
+        return service.create_todo(
+            body.title, due_date=body.due_date, priority=body.priority
+        )
     except PastDueDateError:
         raise HTTPException(status_code=400, detail="마감일은 오늘보다 앞설 수 없습니다")
     except InvalidTitleError:
@@ -46,6 +48,7 @@ def update_todo(
             title=body.title,
             completed=body.completed,
             due_date=body.due_date,
+            priority=body.priority,
         )
     except PastDueDateError:
         raise HTTPException(status_code=400, detail="마감일은 오늘보다 앞설 수 없습니다")

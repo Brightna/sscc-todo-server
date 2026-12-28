@@ -1,10 +1,13 @@
 
 from datetime import date
+from typing import Literal
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+
+TodoPriority = Literal["low", "normal", "high"]
 
 
 class Todo(Base):
@@ -15,3 +18,4 @@ class Todo(Base):
     completed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[str] = mapped_column(String(32))
     due_date: Mapped[date | None]
+    priority: Mapped[TodoPriority] = mapped_column(String(6), server_default="normal")

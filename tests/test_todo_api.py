@@ -80,6 +80,63 @@ def test_invalid_due_date_is_rejected(client, value, status):
     assert client.get("/todos").json() == [todo]
 
 
+def test_priority_defaults_to_normal(client):
+    created = create(client, "공부하기")
+    assert created.status_code == 201
+    assert created.json()["priority"] == "normal"
+    assert client.get("/todos").json() == [created.json()]
+
+
+@pytest.mark.parametrize(
+    ("initial", "updated"),
+    [("low", "normal"), ("normal", "high"), ("high", "low")],
+)
+def test_priority_is_saved_and_updated_independently(client, initial, updated):
+    created = client.post("/todos", json={"title": "공부하기", "priority": initial})
+    assert created.status_code == 201
+    todo = created.json()
+    assert todo["priority"] == initial
+
+    url = f"/todos/{todo['id']}"
+    changed = client.patch(url, json={"priority": updated})
+    assert changed.status_code == 200
+    assert changed.json() == {**todo, "priority": updated}
+
+    completed = client.patch(url, json={"completed": True})
+    assert completed.status_code == 200
+    assert client.get("/todos").json() == [
+        {**todo, "priority": updated, "completed": True}
+    ]
+
+
+@pytest.mark.parametrize("value", ["urgent", "HIGH", "", None, 1, True, []])
+def test_invalid_priority_is_rejected_without_saving(client, value):
+    todo = create(client, "공부하기").json()
+    assert client.post("/todos", json={"title": "복습하기", "priority": value}).status_code == 422
+    assert client.patch(
+        f"/todos/{todo['id']}", json={"completed": True, "priority": value}
+    ).status_code == 422
+    assert client.get("/todos").json() == [todo]
+
+
+def test_update_priority_on_missing_todo_is_404(client):
+    assert client.patch("/todos/99999", json={"priority": "high"}).status_code == 404
+
+
+def test_priority_openapi_contract(client):
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+
+    for name in ("TodoCreate", "TodoUpdate", "TodoResponse"):
+        schema = schemas[name]
+        priority = schema["properties"]["priority"]
+        assert priority["type"] == "string"
+        assert priority["enum"] == ["low", "normal", "high"]
+        assert ("priority" in schema.get("required", [])) == (name == "TodoResponse")
+
+    assert schemas["TodoCreate"]["properties"]["priority"]["default"] == "normal"
+    assert "default" not in schemas["TodoUpdate"]["properties"]["priority"]
+
+
 def test_update_title(client):
     todo_id = create(client, "공부하기").json()["id"]
     r = client.patch(f"/todos/{todo_id}", json={"title": "복습하기"})
