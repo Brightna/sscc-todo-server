@@ -15,7 +15,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 4. 코드 복사 — 코드만 바뀌면 여기부터 다시 빌드한다
-COPY app/ app/
+COPY ap/ app/
 
 # 5. 이 Image가 어느 Commit에서 왔는지 (CI가 --build-arg GIT_SHA=…로 넣는다)
 ARG GIT_SHA=dev
