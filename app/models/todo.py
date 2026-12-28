@@ -1,4 +1,6 @@
 
+from datetime import date
+
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,3 +14,4 @@ class Todo(Base):
     title: Mapped[str] = mapped_column(String(200))
     completed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[str] = mapped_column(String(32))
+    due_date: Mapped[date | None]

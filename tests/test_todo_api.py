@@ -7,6 +7,11 @@
 """
 
 
+from datetime import date, timedelta
+
+import pytest
+
+
 def create(client, title):
     return client.post("/todos", json={"title": title})
 
@@ -38,6 +43,41 @@ def test_list_is_newest_first(client):
     create(client, "첫째")
     create(client, "둘째")
     assert [t["title"] for t in client.get("/todos").json()] == ["둘째", "첫째"]
+
+
+def test_due_date_is_saved_and_listed(client):
+    today = date.today()
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    without_date = create(client, "마감일 없음").json()
+    assert without_date["due_date"] is None
+
+    created = client.post("/todos", json={"title": "마감일 있음", "due_date": today.isoformat()})
+    assert created.status_code == 201
+    assert created.json()["due_date"] == today.isoformat()
+
+    url = f"/todos/{created.json()['id']}"
+    updated = client.patch(url, json={"due_date": tomorrow})
+    assert updated.status_code == 200
+    assert updated.json()["due_date"] == tomorrow
+    assert client.patch(url, json={"completed": True}).json()["due_date"] == tomorrow
+    assert [todo["due_date"] for todo in client.get("/todos").json()] == [tomorrow, None]
+    assert client.patch("/todos/99999", json={"due_date": tomorrow}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("value", "status"),
+    [
+        ((date.today() - timedelta(days=1)).isoformat(), 400),
+        ("2099-1-01", 422),
+        ("2099-02-30", 422),
+        (None, 422),
+    ],
+)
+def test_invalid_due_date_is_rejected(client, value, status):
+    todo = create(client, "공부하기").json()
+    assert client.post("/todos", json={"title": "복습하기", "due_date": value}).status_code == status
+    assert client.patch(f"/todos/{todo['id']}", json={"due_date": value}).status_code == status
+    assert client.get("/todos").json() == [todo]
 
 
 def test_update_title(client):
