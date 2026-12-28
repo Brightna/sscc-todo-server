@@ -31,7 +31,7 @@ def create_todo(body: TodoCreate, service: TodoService = Depends(get_service)):
             body.title, due_date=body.due_date, priority=body.priority
         )
     except PastDueDateError:
-        raise HTTPException(status_code=400, detail="마감일은 오늘보다 앞설 수 없습니다")
+        raise HTTPException(status_code=400, detail="마감일은 오늘이나 그 뒤로 정하세요")
     except InvalidTitleError:
         raise HTTPException(status_code=400, detail="제목을 입력하세요")
 
@@ -51,7 +51,9 @@ def update_todo(
             priority=body.priority,
         )
     except PastDueDateError:
-        raise HTTPException(status_code=400, detail="마감일은 오늘보다 앞설 수 없습니다")
+        raise HTTPException(status_code=400, detail="마감일은 오늘이나 그 뒤로 정하세요")
+    except InvalidTitleError:
+        raise HTTPException(status_code=400, detail="제목을 입력하세요")
     except TodoNotFoundError:
         raise HTTPException(status_code=404, detail="없는 TODO입니다")
 

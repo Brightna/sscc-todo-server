@@ -22,6 +22,8 @@ permissions:
 jobs:
   test: # main 보호 규칙의 «Require status checks»에 이 이름(test)을 넣는다
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Seoul
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +32,36 @@ jobs:
       - name: 패키지 설치
         run: pip install -r requirements-dev.txt
       - name: 테스트
-        run: pytest -v
+        run: python -m pytest -v tests/
+      - name: 계약 테스트
+        env:
+          BASE_URL: http://127.0.0.1:8000
+        run: |
+          db=$(mktemp "$RUNNER_TEMP/contract-XXXXXX.db")
+          export DATABASE_URL="sqlite:///$db"
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/contract-server.log" 2>&1 &
+          server_pid=$!
+
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+            rm -f -- "$db"
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl -fs --max-time 1 "$BASE_URL/" > /dev/null; then
+              python -m pytest -v contract/
+              exit $?
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::계약 테스트 서버가 준비되지 않았습니다"
+          cat "$RUNNER_TEMP/contract-server.log"
+          exit 1
 
   build:
     needs: test
