@@ -31,8 +31,10 @@ public final class DatabaseEnvironment implements EnvironmentPostProcessor {
             environment.getPropertySources().addLast(new MapPropertySource("todoLocalDatabase", properties));
         }
 
+        String localSchemaMode = environment.getProperty("DDL_AUTO",
+                environment.getProperty("todo.local-ddl-auto", "update"));
         var schemaMode = new MapPropertySource("todoSchemaMode", Map.of(
-                "spring.jpa.hibernate.ddl-auto", deployment ? "validate" : "update"));
+                "spring.jpa.hibernate.ddl-auto", deployment ? "validate" : localSchemaMode));
         if (deployment) {
             environment.getPropertySources().addFirst(schemaMode);
         } else {
