@@ -1,4 +1,4 @@
-# Image에 넣지 않을 것 — 작고 깨끗한 Image를 위해
+# Image???ｌ? ?딆쓣 寃????묎퀬 源⑤걮??Image瑜??꾪빐
 .git
 .github
 .venv
@@ -6,7 +6,6 @@ venv
 __pycache__
 *.pyc
 .pytest_cache
-tests
 todo.db
 .env
 *.md

@@ -4,27 +4,33 @@
 
 ## 테스트
 
-서버를 먼저 띄우고 다른 터미널에서 실행합니다.
+Java 17로 실행 JAR를 만든 뒤 전용 로컬 SQLite DB를 지정해 서버를 실행합니다.
 
 ```bash
-uvicorn app.main:app --port 8000                     # 터미널 1
-
-pip install -r contract/requirements.txt             # 터미널 2
-BASE_URL=http://localhost:8000 pytest -v contract/
+./gradlew bootJar
+scratch=$(mktemp -d)
+REQUIRE_DATABASE_URL=0 DATABASE_URL="sqlite:///$scratch/todo.db" \
+  java -jar build/libs/*.jar --server.address=127.0.0.1 --server.port=8000
 ```
 
-Windows PowerShell에서는 이렇게 실행합니다.
+Windows PowerShell에서는 다음 명령을 사용합니다.
 
 ```powershell
-$env:BASE_URL="http://localhost:8000"; pytest -v contract/
+./gradlew.bat bootJar
+$env:REQUIRE_DATABASE_URL = "0"
+$env:DATABASE_URL = "jdbc:sqlite:build/contract-$([guid]::NewGuid().ToString('N')).db"
+$jar = Get-ChildItem build/libs/*.jar | Select-Object -First 1
+java -jar $jar.FullName --server.address=127.0.0.1 --server.port=8000
 ```
+
+다른 터미널에서 `python -m pip install -r contract/requirements.txt`로 의존성을 설치합니다. Bash에서는 `BASE_URL=http://127.0.0.1:8000 python -m pytest -v contract/`를 실행합니다. PowerShell에서는 `$env:BASE_URL = "http://127.0.0.1:8000"`을 설정한 뒤 `python -m pytest -v contract/`를 실행합니다.
 
 | 파일 | 테스트 | 내용 |
 |---|---|---|
 | `test_contract.py` | 16개 | 목록, 등록, 수정, 삭제, 마감일, CORS |
-| `test_contract_priority.py` | 3개 | 우선순위. 4회차 심화에서 만들지 않았다면 이 파일을 지우세요 |
+| `test_contract_priority.py` | 3개 | 우선순위 |
 
-`BASE_URL` 없이 `pytest`만 실행하면 계약 테스트는 건너뜁니다.
+`BASE_URL`이 없으면 계약 테스트가 건너뜁니다. `ORIGIN` 기본값은 `http://localhost:5500`입니다.
 
 ## 계약 표
 
