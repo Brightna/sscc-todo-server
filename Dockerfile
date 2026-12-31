@@ -12,7 +12,8 @@ WORKDIR /srv
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA} \
     TZ=Asia/Seoul \
-    REQUIRE_DATABASE_URL=1
+    REQUIRE_DATABASE_URL=1 \
+    DDL_AUTO=validate
 
 COPY --from=build /workspace/build/libs/*.jar /srv/app.jar
 EXPOSE 8000

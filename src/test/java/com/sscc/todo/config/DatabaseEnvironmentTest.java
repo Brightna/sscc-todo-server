@@ -36,6 +36,27 @@ class DatabaseEnvironmentTest {
     }
 
     @Test
+    void readsDdlAutoForLocalSchemaMode() {
+        var environment = new MockEnvironment()
+                .withProperty("todo.local-ddl-auto", "update")
+                .withProperty("DDL_AUTO", "validate");
+        apply(environment);
+
+        assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
+    }
+
+    @Test
+    void deployProfileKeepsValidationWhenDdlAutoRequestsSchemaUpdates() {
+        var environment = new MockEnvironment()
+                .withProperty("DATABASE_URL", "jdbc:h2:mem:isolated")
+                .withProperty("DDL_AUTO", "update");
+        environment.setActiveProfiles("deploy");
+        apply(environment);
+
+        assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
+    }
+
+    @Test
     void deploymentRequiresDatabaseUrlInsteadOfFallingBackToLocalFile() {
         var environment = new MockEnvironment();
         environment.setActiveProfiles("deploy");
